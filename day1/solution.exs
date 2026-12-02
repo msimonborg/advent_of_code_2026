@@ -1,4 +1,12 @@
-{[input: input], _, _} = OptionParser.parse_head(System.argv(), switches: [input: :string])
+opts = Aoc26.get_opts()
+input = Path.join(__DIR__, opts[:input])
+
+sort_fun = fn {_, freq1}, {_, freq2} ->
+  case opts[:part] do
+    1 -> freq1 >= freq2
+    2 -> freq1 <= freq2
+  end
+end
 
 input
 |> File.read!()
@@ -13,8 +21,7 @@ input
 
   Map.put(acc, num, freq)
 end)
-# Parts 1 and 2 can be solved by switching between `<=` and `>=` in the function below
-|> Enum.sort(fn {_, freq1}, {_, freq2} -> freq1 >= freq2 end)
+|> Enum.sort(sort_fun)
 |> Enum.take(3)
 |> Enum.reduce(1, fn {num, _}, acc -> String.to_integer(num) * acc end)
 |> IO.puts()

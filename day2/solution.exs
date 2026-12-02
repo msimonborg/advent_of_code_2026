@@ -26,15 +26,16 @@ defmodule Robot do
   end
 end
 
-{[input: input], _, _} = OptionParser.parse_head(System.argv(), switches: [input: :string])
+opts = Aoc26.get_opts()
+input = Path.join(__DIR__, opts[:input])
 
 input
 |> File.read!()
 |> String.split("\n")
 |> Enum.each(fn instructions ->
+  instructions = if opts[:part] == 2, do: Robot.maximize_distance(instructions), else: instructions
+
   instructions
-  # Comment out the line below to solve part 1
-  |> Robot.maximize_distance()
   |> String.split("")
   |> Enum.reject(&(&1 == ""))
   |> Enum.reduce(Robot.new(), fn position, robot -> Robot.traverse(robot, position) end)
