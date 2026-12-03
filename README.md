@@ -16,4 +16,9 @@ For example, to find the solution to day 1 part 2 with the main puzzle input, ty
 $ mix run day1/solution.exs --input input.txt --part 2
 ```
 
-The results will be printed to the terminal. Ho ho ho indeed!
+The results will be printed to the terminal. Merry xmas!
+
+## Purpose
+
+To practice pure functional programming in Elixir. Every solution should be expressed as an unbroken pipeline from input to output. Joy to the world!
+

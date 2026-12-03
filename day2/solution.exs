@@ -26,10 +26,12 @@ defmodule Robot do
   end
 end
 
-opts = Aoc26.get_opts()
-input = Path.join(__DIR__, opts[:input])
+require Aoc26
 
-input
+opts = Aoc26.get_opts()
+
+opts[:input]
+|> Aoc26.absolute_path()
 |> File.read!()
 |> String.split("\n")
 |> Enum.each(fn instructions ->

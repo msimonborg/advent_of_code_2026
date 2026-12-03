@@ -1,5 +1,6 @@
+require Aoc26
+
 opts = Aoc26.get_opts()
-input = Path.join(__DIR__, opts[:input])
 
 sort_fun = fn {_, freq1}, {_, freq2} ->
   case opts[:part] do
@@ -8,7 +9,8 @@ sort_fun = fn {_, freq1}, {_, freq2} ->
   end
 end
 
-input
+opts[:input]
+|> Aoc26.absolute_path()
 |> File.read!()
 |> String.split("\n")
 # Enum has a `frequencies/1` function but this is a custom implementation
