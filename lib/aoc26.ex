@@ -1,4 +1,10 @@
 defmodule Aoc26 do
+  defmacro absolute_path(filename) do
+    quote do
+      Path.join(__DIR__, unquote(filename))
+    end
+  end
+
   defmacrop inputs do
     quote do
       ["input.txt", "example.txt"]
@@ -8,12 +14,6 @@ defmodule Aoc26 do
   defmacrop parts do
     quote do
       [1, 2]
-    end
-  end
-
-  defmacro absolute_path(filename) do
-    quote do
-      Path.join(__DIR__, unquote(filename))
     end
   end
 
@@ -36,4 +36,17 @@ defmodule Aoc26 do
   end
 
   defp switches, do: [input: :string, part: :integer]
+
+  def execute(fun) do
+    start = time_now()
+    fun.()
+    finish = time_now()
+    performance_report(start, finish)
+  end
+
+  def time_now, do: DateTime.utc_now() |> DateTime.to_unix(:millisecond)
+
+  def performance_report(start, finish) do
+    IO.puts("time elapsed: #{finish - start} ms")
+  end
 end

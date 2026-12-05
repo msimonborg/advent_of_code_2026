@@ -1,6 +1,6 @@
-require Aoc26
+import Aoc26
 
-opts = Aoc26.get_opts()
+opts = get_opts()
 
 sort_fun = fn {_, freq1}, {_, freq2} ->
   case opts[:part] do
@@ -9,21 +9,23 @@ sort_fun = fn {_, freq1}, {_, freq2} ->
   end
 end
 
-opts[:input]
-|> Aoc26.absolute_path()
-|> File.read!()
-|> String.split("\n")
-# Enum has a `frequencies/1` function but this is a custom implementation
-|> Enum.reduce(%{}, fn num, acc ->
-  freq =
-    case acc[num] do
-      nil -> 1
-      freq when is_integer(freq) -> freq + 1
-    end
+execute(fn ->
+  opts[:input]
+  |> absolute_path()
+  |> File.read!()
+  |> String.split("\n")
+  # Enum has a `frequencies/1` function but this is a custom implementation
+  |> Enum.reduce(%{}, fn num, acc ->
+    freq =
+      case acc[num] do
+        nil -> 1
+        freq when is_integer(freq) -> freq + 1
+      end
 
-  Map.put(acc, num, freq)
+    Map.put(acc, num, freq)
+  end)
+  |> Enum.sort(sort_fun)
+  |> Enum.take(3)
+  |> Enum.reduce(1, fn {num, _}, acc -> String.to_integer(num) * acc end)
+  |> IO.puts()
 end)
-|> Enum.sort(sort_fun)
-|> Enum.take(3)
-|> Enum.reduce(1, fn {num, _}, acc -> String.to_integer(num) * acc end)
-|> IO.puts()
