@@ -7,6 +7,9 @@ opts = Aoc26.get_opts()
 
 rotation = Enum.at(Forest.rotations(), 1 - opts[:part])
 
+now = fn -> DateTime.utc_now() |> DateTime.to_unix(:millisecond) end
+start = now.()
+
 opts[:input]
 |> Aoc26.absolute_path()
 |> File.read!()
@@ -17,3 +20,7 @@ opts[:input]
   |> then(&Enum.count(&1.squares))
   |> IO.puts()
 end)
+
+finish = now.()
+
+IO.puts("time elapsed: #{finish - start} ms")

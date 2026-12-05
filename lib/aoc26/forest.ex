@@ -16,8 +16,7 @@ defmodule Aoc26.Forest do
       when is_binary(forest_map) and rotation in rotations() do
     %__MODULE__{}
     |> chart_map(forest_map)
-    |> scan_by_line(line: 0)
-    |> struct!(current_pos: [x: 0, y: 0])
+    |> scan_trees_by_line(line: 0)
     |> find_squares(rotation: rotation)
   end
 
@@ -27,16 +26,17 @@ defmodule Aoc26.Forest do
     struct!(forest, map: forest_map, depth: depth)
   end
 
-  defp scan_by_line(%{depth: depth} = forest, line: line_num) when line_num < depth do
+  defp scan_trees_by_line(%{depth: depth} = forest, line: line_num) when line_num < depth do
     line = Enum.at(forest.map, line_num)
     forest = scan_line(forest, line)
-    scan_by_line(forest, line: line_num + 1)
+    scan_trees_by_line(forest, line: line_num + 1)
   end
 
-  defp scan_by_line(%{depth: depth} = forest, line: line_num) when line_num >= depth do
-    struct!(forest, trees: Enum.reverse(forest.trees))
+  defp scan_trees_by_line(%{depth: depth} = forest, line: line_num) when line_num >= depth do
+    struct!(forest, trees: Enum.reverse(forest.trees), current_pos: [x: 0, y: 0])
   end
 
+  # Stop the recursion at the end of the line
   defp scan_line(forest, ""), do: forest
 
   defp scan_line(forest, <<"#", line::binary>> = _line) do
@@ -60,14 +60,19 @@ defmodule Aoc26.Forest do
 
     with false <- x < depth - 1,
          true <- y < depth - 1 do
+      # We are at the end of the line and not on the last row
       struct!(forest, current_pos: [x: 0, y: y + 1])
     else
+      # We are not at the end of the line yet
       true -> struct!(forest, current_pos: [x: x + 1, y: y])
+      # We are at the end of the line on the last row, do nothing
       false -> forest
     end
   end
 
-  defp find_squares(forest, rotation: rotation) do
+  # find_squares/2 starts the recursion by calling find_squares/3, which takes a 2-dimensional
+  # matrix of tree positions still to be scanned and a list of the squares already found.
+  defp find_squares(forest, rotation: rotation) when rotation in rotations() do
     %{trees: trees} = forest
 
     tree_matrix = Enum.chunk_by(trees, & &1[:y])
@@ -75,81 +80,91 @@ defmodule Aoc26.Forest do
     struct!(forest, squares: squares)
   end
 
-  # Stop scanning at the last line
-  defp find_squares([_ | []], squares, _rotation), do: squares
+  # This is the last line of trees so no more squares can be found, stop the recursion
+  defp find_squares([_ | []] = _tree_matrix, squares, _rotation), do: squares
 
   defp find_squares([line | rest] = _tree_matrix, squares, rotation: rotation) do
     squares = find_squares_by_line(line, rest, squares, rotation: rotation)
     find_squares(rest, squares, rotation: rotation)
   end
 
-  # Stop scanning at the end of the line
+  # End of the line, stop the recursion
   defp find_squares_by_line([] = _line, _rest, squares, _rotation), do: squares
 
   defp find_squares_by_line(line, rest, squares, rotation: rotation) do
-    [head | tail] = line
-    squares = find_squares_by_line_pos(head, tail, rest, squares, rotation: rotation)
-    find_squares_by_line(tail, rest, squares, rotation: rotation)
+    [tree | line] = line
+    squares = find_squares_by_tree(tree, line, rest, squares, rotation: rotation)
+    find_squares_by_line(line, rest, squares, rotation: rotation)
   end
 
-  defp find_squares_by_line_pos(head, tail, rest, squares, rotation: :any) do
-    squares = find_squares_by_line_pos(head, tail, rest, squares, rotation: :none)
-    find_rotated_squares_by_line_pos(_pos = head, rest, squares)
+  defp find_squares_by_tree(tree, line, rest, squares, rotation: :any) do
+    squares = find_squares_by_tree(tree, line, rest, squares, rotation: :none)
+    find_rotated_squares_by_tree(tree, rest, squares)
   end
 
-  # Stop scanning for unrotated squares at the last position
-  defp find_squares_by_line_pos(_head, [], _rest, squares, rotation: :none), do: squares
+  # Last tree, stop the recursion
+  defp find_squares_by_tree(_tree, [] = _line, _rest, squares, rotation: :none), do: squares
 
-  defp find_squares_by_line_pos(head, [next | tail], rest, squares, rotation: :none) do
-    [x: x1, y: y] = head
+  defp find_squares_by_tree(tree, [next | line] = _line, rest, squares, rotation: :none) do
+    [x: x1, y: y] = tree
     [x: x2, y: ^y] = next
 
-    length = x2 - x1
+    face_length = x2 - x1
 
-    base_line =
-      Enum.find(rest, _default = [], fn line ->
-        List.first(line)[:y] - y == length
+    base_row =
+      Enum.find(rest, _default = [], fn row ->
+        List.first(row)[:y] - y == face_length
       end)
 
-    base_vertex2 = Enum.find(base_line, &(&1[:x] == x2))
-    base_vertex1 = Enum.find(base_line, &(&1[:x] == x1))
+    base_tree1 = Enum.find(base_row, &(&1[:x] == x1))
+    base_tree2 = Enum.find(base_row, &(&1[:x] == x2))
 
-    case base_vertex1 && base_vertex2 do
+    case base_tree1 && base_tree2 do
       nil ->
-        find_squares_by_line_pos(head, tail, rest, squares, rotation: :none)
+        find_squares_by_tree(tree, line, rest, squares, rotation: :none)
 
       _ ->
-        square = [head, next, base_vertex1, base_vertex2]
-        find_squares_by_line_pos(head, tail, rest, [square | squares], rotation: :none)
+        square = [tree, next, base_tree1, base_tree2]
+        find_squares_by_tree(tree, line, rest, [square | squares], rotation: :none)
     end
   end
 
-  defp find_rotated_squares_by_line_pos(pos, rest, squares) do
-    [x: x1, y: y1] = pos
+  defp find_rotated_squares_by_tree(tree, rest, squares) do
+    [x: x1, y: y1] = tree
 
-    flat_rest = Enum.flat_map(rest, & &1)
-
-    vertex2_candidates =
-      Stream.filter(flat_rest, fn [x: x2, y: y2] = _cand ->
+    tree2_candidates =
+      rest
+      |> Stream.flat_map(& &1)
+      |> Stream.filter(fn [x: x2, y: y2] = _cand ->
         x2 > x1 && y2 - y1 <= x1
       end)
 
-    Enum.reduce(vertex2_candidates, squares, fn v2, squares ->
-      [x: x2, y: y2] = v2
+    Enum.reduce(tree2_candidates, squares, fn tree2, squares ->
+      [x: x2, y: y2] = tree2
 
       span1 = x2 - x1
       span2 = y2 - y1
 
       x3 = x2 - span2
-      x4 = x3 - span1
-
       y3 = y2 + span1
+
+      x4 = x3 - span1
       y4 = y3 - span2
 
-      v3 = Enum.find(flat_rest, &(&1[:x] == x3 && &1[:y] == y3))
-      v4 = Enum.find(flat_rest, &(&1[:x] == x4 && &1[:y] == y4))
+      row3 =
+        Enum.find(rest, _default = [], fn row ->
+          List.first(row)[:y] == y3
+        end)
 
-      if v3 && v4, do: [[pos, v2, v3, v4] | squares], else: squares
+      row4 =
+        Enum.find(rest, _default = [], fn row ->
+          List.first(row)[:y] == y4
+        end)
+
+      tree3 = Enum.find(row3, &(&1[:x] == x3 && &1[:y] == y3))
+      tree4 = Enum.find(row4, &(&1[:x] == x4 && &1[:y] == y4))
+
+      if tree3 && tree4, do: [[tree, tree2, tree3, tree4] | squares], else: squares
     end)
   end
 end
