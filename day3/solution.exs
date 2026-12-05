@@ -1,14 +1,13 @@
 import Aoc26
 
 alias Aoc26.Forest
-require Forest
 
-opts = get_opts()
+[input: input, part: part] = get_opts()
 
-rotation = Enum.at(Forest.rotations(), 1 - opts[:part])
+rotation = Forest.rotation(part: part)
 
 execute(fn ->
-  opts[:input]
+  input
   |> absolute_path()
   |> File.read!()
   |> String.split("\n-\n")
@@ -16,6 +15,6 @@ execute(fn ->
     forest_map
     |> Forest.scan(rotation: rotation)
     |> then(&Enum.count(&1.squares))
-    |> IO.puts()
+    |> report_result()
   end)
 end)

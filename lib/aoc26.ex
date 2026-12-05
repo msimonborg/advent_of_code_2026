@@ -41,12 +41,10 @@ defmodule Aoc26 do
     start = time_now()
     fun.()
     finish = time_now()
-    performance_report(start, finish)
+    IO.puts("Time elapsed: #{finish - start} ms")
   end
 
   def time_now, do: DateTime.utc_now() |> DateTime.to_unix(:millisecond)
 
-  def performance_report(start, finish) do
-    IO.puts("time elapsed: #{finish - start} ms")
-  end
+  def report_result(result), do: IO.puts("Result: #{result}")
 end

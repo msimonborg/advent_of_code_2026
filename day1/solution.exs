@@ -1,16 +1,16 @@
 import Aoc26
 
-opts = get_opts()
+[input: input, part: part] = get_opts()
 
 sort_fun = fn {_, freq1}, {_, freq2} ->
-  case opts[:part] do
+  case part do
     1 -> freq1 >= freq2
     2 -> freq1 <= freq2
   end
 end
 
 execute(fn ->
-  opts[:input]
+  input
   |> absolute_path()
   |> File.read!()
   |> String.split("\n")
@@ -27,5 +27,5 @@ execute(fn ->
   |> Enum.sort(sort_fun)
   |> Enum.take(3)
   |> Enum.reduce(1, fn {num, _}, acc -> String.to_integer(num) * acc end)
-  |> IO.puts()
+  |> report_result()
 end)

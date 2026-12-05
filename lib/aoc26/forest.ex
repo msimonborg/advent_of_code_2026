@@ -5,11 +5,13 @@ defmodule Aoc26.Forest do
 
   # The list of rotations is expressed as a macro so it can be used in guards
   @spec rotations() :: list(atom())
-  defmacro rotations do
+  defmacrop rotations do
     quote do
       [:none, :any]
     end
   end
+
+  def rotation(part: part), do: Enum.at(rotations(), 1 - part)
 
   @spec scan(binary(), [{:rotation, :any | :none}]) :: t()
   def scan(forest_map, rotation: rotation)
