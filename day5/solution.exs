@@ -16,6 +16,6 @@ execute(fn ->
   |> File.read!()
   |> Microwave.Manual.new()
   |> Microwave.Manual.find_all_cook_times(max_length: max_combo_length)
-  |> then(fn manual -> Enum.reduce(Map.keys(manual.cook_times), 0, &(&1 + &2)) end)
+  |> then(fn manual -> Enum.reduce(Map.keys(manual.cook_times), &(&1 + &2)) end)
   |> report_result()
 end)
