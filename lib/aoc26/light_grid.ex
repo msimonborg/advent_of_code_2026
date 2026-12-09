@@ -117,27 +117,48 @@ defmodule Aoc26.LightGrid do
     state = %{
       grid: [],
       length: length,
-      connections: connections,
-      corner_nodes: corner_nodes(connections),
-      face_nodes: face_nodes(connections),
-      inner_nodes: inner_nodes(connections)
+      connections: connections
     }
 
     state = Enum.reduce(1..length, state, &build_row/2)
     struct!(light_grid, layout: state.grid)
   end
 
-  defp build_row(last, %{length: length} = state) when last == length do
-    %{connections: connections, grid: grid} = state
-    [last_row | _] = grid
-    [last_head | _] = last_row
-
-    first_id =
-      Enum.find(connections[last_head], fn n ->
-        n in state.corner_nodes and n not in Enum.at(grid, -1)
-      end)
+  defp build_row(1, state) do
+    %{length: length, connections: connections} = state
+    [first_id | _] = corner_nodes(state.connections)
 
     acc = %{forwarder: nil, next: first_id, row: []}
+
+    row =
+      Enum.reduce(1..length, acc, fn
+        ^length, %{next: id, row: row} ->
+          row = [id | row]
+          Enum.reverse(row)
+
+        _x, %{forwarder: f, next: id, row: row} ->
+          connected = connections[id]
+
+          next = Enum.find(connected, &(!inner_node?(connections, &1) && &1 != f))
+
+          %{forwarder: id, next: next, row: [id | row]}
+      end)
+
+    %{state | grid: [row]}
+  end
+
+  defp build_row(_y, state) do
+    %{length: length, grid: grid, connections: connections} = state
+
+    [last_row | rest] = grid
+    second_last_row = if rest == [], do: [], else: List.first(rest)
+    last_two_rows = List.flatten([last_row, second_last_row])
+
+    [last_head | _] = last_row
+
+    first_id = Enum.find(connections[last_head], &(&1 not in last_two_rows))
+
+    acc = %{next: first_id, row: []}
 
     row =
       Enum.reduce(1..length, acc, fn
@@ -150,79 +171,10 @@ defmodule Aoc26.LightGrid do
 
           next =
             Enum.find(connected, fn n ->
-              n in connections[Enum.at(last_row, x)] and n not in List.flatten(grid)
+              n in connections[Enum.at(last_row, x)] and n not in last_two_rows
             end)
 
           %{next: next, row: [id | row]}
-      end)
-
-    %{state | grid: [row | grid]}
-  end
-
-  defp build_row(1, state) do
-    %{length: length, connections: connections} = state
-    acc = %{forwarder: nil, next: nil, row: []}
-
-    row =
-      Enum.reduce(1..length, acc, fn
-        1, _acc ->
-          [id | _] = state.corner_nodes
-          connected = connections[id]
-          [next | _] = connected
-          %{forwarder: id, next: next, row: [id]}
-
-        ^length, %{next: id, row: row} ->
-          row = [id | row]
-          Enum.reverse(row)
-
-        _x, acc ->
-          %{forwarder: f, next: id, row: row} = acc
-          connected = connections[id]
-
-          next =
-            Enum.find(connected, fn n ->
-              length(connections[n]) != @inner_conns && n != f
-            end)
-
-          row = [id | row]
-          %{acc | forwarder: id, next: next, row: row}
-      end)
-
-    %{state | grid: [row]}
-  end
-
-  defp build_row(_y, state) do
-    %{length: length, grid: grid, connections: connections} = state
-
-    [last_row | _] = grid
-    [last_head | _] = last_row
-
-    first_id = Enum.find(connections[last_head], &(&1 not in List.flatten(grid)))
-
-    acc = %{forwarder: nil, next: first_id, row: []}
-
-    row =
-      Enum.reduce(1..length, acc, fn
-        1, %{next: id} ->
-          connected = connections[id]
-          next = Enum.find(connected, &(length(connections[&1]) == @inner_conns))
-          %{forwarder: id, next: next, row: [id]}
-
-        ^length, %{next: id, row: row} ->
-          row = [id | row]
-          Enum.reverse(row)
-
-        x, acc ->
-          %{forwarder: _f, next: id, row: row} = acc
-          connected = connections[id]
-
-          next =
-            Enum.find(connected, fn n ->
-              n in connections[Enum.at(last_row, x)] and n not in List.flatten(grid)
-            end)
-
-          row = [id | row]
-          %{acc | forwarder: id, next: next, row: row}
       end)
 
     %{state | grid: [row | grid]}
@@ -241,6 +193,8 @@ defmodule Aoc26.LightGrid do
       _ -> :error
     end
   end
+
+  defp inner_node?(connections, node), do: length(connections[node]) == @inner_conns
 
   def corner_nodes(connections), do: node_group(connections, connected: @corner_conns)
 
