@@ -38,7 +38,7 @@ defmodule Aoc26.Microwave.Manual do
     %{buttons: buttons, cook_times: cook_times} = manual
 
     cook_times =
-      Stream.unfold(cook_times, fn cook_times ->
+      Enum.reduce_while(1..10_000, cook_times, fn _, cook_times ->
         times = Map.keys(cook_times)
 
         new_cook_times =
@@ -51,12 +51,11 @@ defmodule Aoc26.Microwave.Manual do
               do: {r, cook_times[t] ++ [b]}
 
         if Enum.empty?(new_cook_times) do
-          nil
+          {:halt, cook_times}
         else
-          {new_cook_times, Map.merge(cook_times, new_cook_times)}
+          {:cont, Map.merge(cook_times, new_cook_times)}
         end
       end)
-      |> Enum.reduce(&Map.merge(&1, &2))
 
     struct!(manual, cook_times: cook_times)
   end

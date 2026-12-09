@@ -39,12 +39,16 @@ defmodule Aoc26 do
 
   def execute(fun) do
     start = time_now()
-    fun.()
+    result = fun.()
     finish = time_now()
     IO.puts("Time elapsed: #{finish - start} ms")
+    result
   end
 
   def time_now, do: DateTime.utc_now() |> DateTime.to_unix(:millisecond)
 
-  def report_result(result), do: IO.puts("Result: #{result}")
+  def report_result(result) do
+    IO.puts("Result: #{result}")
+    result
+  end
 end
