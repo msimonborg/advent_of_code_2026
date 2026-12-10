@@ -108,7 +108,7 @@ defmodule Aoc26.LightGrid do
       end)
       |> Enum.reduce(&(&1 == &2 && &1))
 
-    {"2026", target_index} = Enum.find(flat_grid, fn {id, _} -> id == target end)
+    {^target, target_index} = Enum.find(flat_grid, fn {id, _} -> id == target end)
     {a, b} = index_to_coords(grid_length, target_index)
     real_target_offsets = Enum.map(real_coords, fn {id, {x, y}} -> {id, {a - x, b - y}} end)
 
