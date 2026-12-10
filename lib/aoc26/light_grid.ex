@@ -67,48 +67,18 @@ defmodule Aoc26.LightGrid do
   def find_coordinates(light_grid, samples, id: target)
       when is_struct(light_grid, __MODULE__) and is_list(samples) do
     %{grid: grid} = light_grid
-
-    flat_grid =
-      grid
-      |> Stream.flat_map(& &1)
-      |> Stream.with_index()
-
     grid_length = length(grid)
-
-    real_coords =
-      Enum.map(samples, fn {id, {_x, _y}} ->
-        {^id, index} = Enum.find(flat_grid, fn {n, _} -> n == id end)
-        coords = index_to_coords(grid_length, index)
-        {id, coords}
-      end)
-
-    sample_offsets =
-      for {z, {x, y}} <- samples,
-          {c, {a, b}} <- samples,
-          z != c,
-          do: {{z, c}, {a - x, b - y}}
-
-    real_offsets =
-      for {z, {x, y}} <- real_coords,
-          {c, {a, b}} <- real_coords,
-          z != c,
-          do: {{z, c}, {a - x, b - y}}
+    real_coords = real_sample_coords(samples, grid, grid_length)
+    sample_offsets = offsets(samples)
+    real_offsets = offsets(real_coords)
 
     rotation =
-      Enum.zip_with([sample_offsets, real_offsets], fn [sample, real] ->
-        {{z, c}, {x, y}} = sample
-        {{^z, ^c}, {a, b}} = real
-
-        cond do
-          x == a && y == b -> 0
-          x == b && y == -a -> 90
-          x == -a && y == -b -> 180
-          x == -b && y == a -> 270
-        end
+      Enum.zip_with([real_offsets, sample_offsets], fn [real, sample] ->
+        rotation_from_offsets(real, sample)
       end)
       |> Enum.reduce(&(&1 == &2 && &1))
 
-    {^target, target_index} = Enum.find(flat_grid, fn {id, _} -> id == target end)
+    {^target, target_index} = find_flat_index(grid, target)
     {a, b} = index_to_coords(grid_length, target_index)
     real_target_offsets = Enum.map(real_coords, fn {id, {x, y}} -> {id, {a - x, b - y}} end)
 
@@ -119,6 +89,40 @@ defmodule Aoc26.LightGrid do
       {x + a, y + b}
     end)
     |> Enum.reduce(&(&1 == &2 && &1))
+  end
+
+  defp real_sample_coords(samples, grid, grid_length) do
+    Stream.map(samples, fn {id, {_x, _y}} ->
+      {^id, index} = find_flat_index(grid, id)
+      coords = index_to_coords(grid_length, index)
+      {id, coords}
+    end)
+  end
+
+  defp find_flat_index(grid, id) do
+    grid
+    |> Stream.flat_map(& &1)
+    |> Stream.with_index()
+    |> Enum.find(fn {n, _} -> n == id end)
+  end
+
+  defp offsets(coords) do
+    for {z, {x, y}} <- coords,
+        {c, {a, b}} <- coords,
+        z != c,
+        do: {{z, c}, {a - x, b - y}}
+  end
+
+  defp rotation_from_offsets(real, sample) do
+    {{z, c}, {a, b}} = real
+    {{^z, ^c}, {x, y}} = sample
+
+    cond do
+      x == a && y == b -> 0
+      x == b && y == -a -> 90
+      x == -a && y == -b -> 180
+      x == -b && y == a -> 270
+    end
   end
 
   defp rotate_offset({x, y}, 0), do: {x, y}
