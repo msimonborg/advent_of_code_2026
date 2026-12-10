@@ -1,5 +1,5 @@
 defmodule Aoc26.LightGrid do
-  defstruct connections: %{}, layout: []
+  defstruct connections: %{}, grid: []
 
   @corners 4
 
@@ -46,52 +46,89 @@ defmodule Aoc26.LightGrid do
     update_fun =
       fn others ->
         fn current ->
-          new_connections =
-            for o <- others,
-                o not in current,
-                do: o
-
+          new_connections = for o <- others, o not in current, do: o
           current ++ new_connections
         end
       end
 
-    secondaries
-    |> Enum.reduce(connections, fn sec, conn ->
+    Enum.reduce(secondaries, connections, fn sec, conn ->
       Map.update(conn, sec, [primary], update_fun.([primary]))
     end)
     |> Map.update(primary, secondaries, update_fun.(secondaries))
   end
 
-  def center_node(light_grid) when is_struct(light_grid, __MODULE__) do
-    %{layout: layout} = light_grid
-    center_index = div(length(layout), 2)
-    center_row = Enum.at(layout, center_index, [])
+  def center_node(%{grid: grid} = light_grid)
+      when is_struct(light_grid, __MODULE__) and rem(length(grid), 2) == 1 do
+    center_index = div(length(grid), 2)
+    center_row = Enum.at(grid, center_index)
     Enum.at(center_row, center_index)
   end
 
-  def map_coordinates(light_grid, samples)
+  def find_coordinates(light_grid, samples, id: target)
       when is_struct(light_grid, __MODULE__) and is_list(samples) do
-    # samples = [{"1", {47, 30}}, {"2", {29, 59}}, {"3", {56, 35}}]
-    %{layout: layout} = light_grid
+    %{grid: grid} = light_grid
 
     flat_grid =
-      layout
+      grid
       |> Stream.flat_map(& &1)
       |> Stream.with_index()
 
-    grid_length = length(layout)
+    grid_length = length(grid)
 
-    _phys_coords =
+    real_coords =
       Enum.map(samples, fn {id, {_x, _y}} ->
         {^id, index} = Enum.find(flat_grid, fn {n, _} -> n == id end)
         coords = index_to_coords(grid_length, index)
         {id, coords}
       end)
+
+    sample_offsets =
+      for {z, {x, y}} <- samples,
+          {c, {a, b}} <- samples,
+          z != c,
+          do: {{z, c}, {a - x, b - y}}
+
+    real_offsets =
+      for {z, {x, y}} <- real_coords,
+          {c, {a, b}} <- real_coords,
+          z != c,
+          do: {{z, c}, {a - x, b - y}}
+
+    rotation =
+      Enum.zip_with([sample_offsets, real_offsets], fn [sample, real] ->
+        {{z, c}, {x, y}} = sample
+        {{^z, ^c}, {a, b}} = real
+
+        cond do
+          x == a && y == b -> 0
+          x == b && y == -a -> 90
+          x == -a && y == -b -> 180
+          x == -b && y == a -> 270
+        end
+      end)
+      |> Enum.reduce(&(&1 == &2 && &1))
+
+    {"2026", target_index} = Enum.find(flat_grid, fn {id, _} -> id == target end)
+    {a, b} = index_to_coords(grid_length, target_index)
+    real_target_offsets = Enum.map(real_coords, fn {id, {x, y}} -> {id, {a - x, b - y}} end)
+
+    Enum.zip_with([samples, real_target_offsets], fn [sample, real_offset] ->
+      {id, {x, y}} = sample
+      {^id, offset} = real_offset
+      {a, b} = rotate_offset(offset, rotation)
+      {x + a, y + b}
+    end)
+    |> Enum.reduce(&(&1 == &2 && &1))
   end
+
+  defp rotate_offset({x, y}, 0), do: {x, y}
+  defp rotate_offset({x, y}, 90), do: {y, -x}
+  defp rotate_offset({x, y}, 180), do: {-x, -y}
+  defp rotate_offset({x, y}, 270), do: {-y, x}
 
   defp index_to_coords(grid_length, index) do
     y = div(index, grid_length)
-    x = rem(index, y ** grid_length)
+    x = rem(index, y * grid_length)
 
     {x, y}
   end
@@ -121,26 +158,23 @@ defmodule Aoc26.LightGrid do
     }
 
     state = Enum.reduce(1..length, state, &build_row/2)
-    struct!(light_grid, layout: state.grid)
+    struct!(light_grid, grid: state.grid)
   end
 
   defp build_row(1, state) do
     %{length: length, connections: connections} = state
-    [first_id | _] = corner_nodes(state.connections)
+    {first_id, _} = Enum.find(connections, fn {id, _} -> corner_node?(id, connections) end)
 
     acc = %{forwarder: nil, next: first_id, row: []}
 
     row =
       Enum.reduce(1..length, acc, fn
         ^length, %{next: id, row: row} ->
-          row = [id | row]
-          Enum.reverse(row)
+          Enum.reverse([id | row])
 
         _x, %{forwarder: f, next: id, row: row} ->
           connected = connections[id]
-
-          next = Enum.find(connected, &(!inner_node?(connections, &1) && &1 != f))
-
+          next = Enum.find(connected, &(!inner_node?(&1, connections) && &1 != f))
           %{forwarder: id, next: next, row: [id | row]}
       end)
 
@@ -151,27 +185,30 @@ defmodule Aoc26.LightGrid do
     %{length: length, grid: grid, connections: connections} = state
 
     [last_row | rest] = grid
-    second_last_row = if rest == [], do: [], else: List.first(rest)
-    last_two_rows = List.flatten([last_row, second_last_row])
+    second_last_row = List.first(rest, [])
 
     [last_head | _] = last_row
 
-    first_id = Enum.find(connections[last_head], &(&1 not in last_two_rows))
+    first_id =
+      Enum.find(connections[last_head], fn id ->
+        id != Enum.at(last_row, 1) and id not in Enum.take(second_last_row, 2)
+      end)
 
     acc = %{next: first_id, row: []}
 
     row =
       Enum.reduce(1..length, acc, fn
         ^length, %{next: id, row: row} ->
-          row = [id | row]
-          Enum.reverse(row)
+          Enum.reverse([id | row])
 
         x, %{next: id, row: row} ->
           connected = connections[id]
 
           next =
             Enum.find(connected, fn n ->
-              n in connections[Enum.at(last_row, x)] and n not in last_two_rows
+              n in connections[Enum.at(last_row, x)] and
+                n not in Enum.take(last_row, x + 1) and
+                n not in Enum.take(second_last_row, x + 1)
             end)
 
           %{next: next, row: [id | row]}
@@ -180,7 +217,7 @@ defmodule Aoc26.LightGrid do
     %{state | grid: [row | grid]}
   end
 
-  def verify_connections(connections) do
+  defp verify_connections(connections) do
     size = map_size(connections)
 
     with true <- square?(size),
@@ -194,23 +231,20 @@ defmodule Aoc26.LightGrid do
     end
   end
 
-  defp inner_node?(connections, node), do: length(connections[node]) == @inner_conns
+  defp inner_node?(node, connections), do: length(connections[node]) == @inner_conns
+  defp corner_node?(node, connections), do: length(connections[node]) == @corner_conns
 
-  def corner_nodes(connections), do: node_group(connections, connected: @corner_conns)
-
-  def face_nodes(connections), do: node_group(connections, connected: @face_conns)
-
-  def inner_nodes(connections), do: node_group(connections, connected: @inner_conns)
+  defp corner_nodes(connections), do: node_group(connections, connected: @corner_conns)
+  defp face_nodes(connections), do: node_group(connections, connected: @face_conns)
+  defp inner_nodes(connections), do: node_group(connections, connected: @inner_conns)
 
   defp node_group(connections, connected: num) do
-    connections
-    |> Stream.filter(fn {_node, conn} -> length(conn) == num end)
-    |> Enum.map(fn {id, _} -> id end)
+    Enum.filter(connections, fn {_node, conn} -> length(conn) == num end)
   end
 
-  def square?(size), do: abs_sqrt(size) ** 2 == size
+  defp square?(size), do: abs_sqrt(size) ** 2 == size
 
-  def square_stats(size) do
+  defp square_stats(size) do
     nface = (abs_sqrt(size) - 2) * 4
     nbody = size - nface - @corners
     %{nface: nface, nbody: nbody}
