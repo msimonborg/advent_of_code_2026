@@ -9,6 +9,6 @@ execute(fn ->
   |> File.read!()
   |> Shovel.read_instructions()
   |> Shovel.location()
-  |> then(fn {x, y} -> "#{x},#{y}" end)
+  |> then(fn {:ok, {x, y}, _} -> "#{x},#{y}" end)
   |> report_result()
 end)
