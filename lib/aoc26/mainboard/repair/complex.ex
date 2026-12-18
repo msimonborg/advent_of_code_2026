@@ -8,7 +8,9 @@ defmodule Aoc26.Mainboard.Repair.Complex do
   def new(), do: new(%{})
 
   def new(%Mainboard{} = mainboard) do
-    %__MODULE__{graph: build_graph(mainboard), unvisited: build_unvisited_set(mainboard)}
+    graph = build_graph(mainboard)
+    unvisited = build_unvisited_set(graph)
+    %__MODULE__{graph: graph, unvisited: unvisited}
   end
 
   def new(%{} = graph), do: %__MODULE__{graph: graph}
