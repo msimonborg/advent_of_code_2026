@@ -76,7 +76,7 @@ defmodule Aoc26.LightGrid do
       Enum.zip_with([real_offsets, sample_offsets], fn [real, sample] ->
         rotation_from_offsets(real, sample)
       end)
-      |> Enum.reduce(&(&1 == &2 && &1))
+      |> Enum.reduce(&(&1 = &2))
 
     {^target, target_index} = find_flat_index(grid, target)
     {a, b} = index_to_coords(grid_length, target_index)
@@ -88,7 +88,7 @@ defmodule Aoc26.LightGrid do
       {a, b} = rotate_offset(offset, rotation)
       {x + a, y + b}
     end)
-    |> Enum.reduce(&(&1 == &2 && &1))
+    |> Enum.reduce(&(&1 = &2))
   end
 
   defp real_sample_coords(samples, grid, grid_length) do

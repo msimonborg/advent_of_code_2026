@@ -1,5 +1,6 @@
 defmodule Aoc26.Mainboard.Repair.Simple do
   alias Aoc26.Mainboard
+
   use Mainboard.Repair
 
   def repair(%Mainboard{} = mainboard) do
@@ -49,11 +50,14 @@ defmodule Aoc26.Mainboard.Repair.Simple do
     [p | prev] = prev
     [n | next] = next
 
-    pre_filter_length = length(r)
-
-    r = if is_repaired(r), do: r, else: filter_candidates(r, p, n, row, acc)
-
-    changes = if length(r) < pre_filter_length, do: changes + 1, else: changes
+    {r, changes} =
+      if is_repaired(r) do
+        {r, changes}
+      else
+        pre_filter_length = length(r)
+        r = filter_candidates(r, p, n, row, acc)
+        {r, (length(r) < pre_filter_length && changes + 1) || changes}
+      end
 
     scan_row(mainboard, row, prev, next, [r | acc], changes, i)
   end

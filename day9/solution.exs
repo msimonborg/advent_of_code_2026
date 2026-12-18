@@ -2,7 +2,13 @@ import Aoc26
 
 alias Aoc26.Mainboard
 
-[input: input, part: _part] = get_opts()
+[input: input, part: part] = get_opts()
+
+mode =
+  case part do
+    1 -> :simple
+    2 -> :complex
+  end
 
 execute(fn ->
   input
@@ -11,7 +17,7 @@ execute(fn ->
   |> String.split("\n-\n")
   |> Enum.each(fn mainboard ->
     mainboard
-    |> Mainboard.Repair.repair()
+    |> Mainboard.repair(mode)
     |> Mainboard.calculate_reprint_cost()
     |> then(fn {cost, _mainboard} -> report_result(cost) end)
   end)
