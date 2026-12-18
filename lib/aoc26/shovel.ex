@@ -148,7 +148,6 @@ defmodule Aoc26.Shovel do
           shovel = %{shovel | refs: [], map: Map.put(shovel.map, id, res)}
           {:halt, {:ok, res, shovel}}
 
-        # {:ok, _, _} = result -> {:halt, result}
         {@noresult, _} = no_result ->
           {:cont, no_result}
       end
@@ -169,7 +168,7 @@ defmodule Aoc26.Shovel do
 
   defp parse(id, from) do
     [offset, other_id] = String.split(from, " from ")
-    # +17,-161
+
     offset = String.split(offset, ",")
 
     offset =
@@ -228,13 +227,4 @@ defmodule Aoc26.Shovel do
         {@noresult, shovel}
     end
   end
-
-  # defp others(shovel, id, als) do
-  #   Enum.to_list(shovel.aliases[als]) |> Enum.reject(&(&1 == id))
-  # end
-
-  # defp report(id, a, b, opts) do
-  #   IO.puts("ID: #{id}, A: #{a}, B: #{b}")
-  #   IO.inspect(opts)
-  # end
 end
