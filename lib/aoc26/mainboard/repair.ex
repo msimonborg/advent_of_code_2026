@@ -1,6 +1,6 @@
 defmodule Aoc26.Mainboard.Repair do
   alias Aoc26.Mainboard
-  alias Mainboard.Repair.{Simple, Complex}
+  alias Mainboard.Repair.Simple
 
   defmacro is_repaired(tile) do
     quote do
@@ -10,7 +10,7 @@ defmodule Aoc26.Mainboard.Repair do
 
   defmacro is_mode(mode) do
     quote do
-      unquote(mode) in [:simple, :complex]
+      unquote(mode) in [:simple, :complete]
     end
   end
 
@@ -34,5 +34,5 @@ defmodule Aoc26.Mainboard.Repair do
   end
 
   def repair(%Mainboard{} = mainboard, :simple), do: Simple.repair(mainboard)
-  def repair(%Mainboard{} = mainboard, :complex), do: Complex.repair(mainboard)
+  def repair(%Mainboard{} = mainboard, :complete), do: Simple.repair(mainboard)
 end

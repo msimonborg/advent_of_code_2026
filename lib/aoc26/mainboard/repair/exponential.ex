@@ -1,4 +1,12 @@
-defmodule Aoc26.Mainboard.Repair.Complex do
+defmodule Aoc26.Mainboard.Repair.Exponential do
+  @moduledoc """
+  This algorithm works but runs in exponential time. It returns the correct result in a reasonable amount
+  of time on small inputs but runs indefinitely on the real input. The complexity is something like
+  `(total_choices / damaged_tiles) ** damaged_tiles`, which is a *very* large overflow integer.
+
+  Let it be a lesson in what *not* to do.
+  """
+
   alias Aoc26.Mainboard
 
   use Mainboard.Repair

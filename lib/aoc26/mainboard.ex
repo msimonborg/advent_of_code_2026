@@ -5,24 +5,24 @@ defmodule Aoc26.Mainboard do
 
   import Repair, only: [is_mode: 1, is_repaired: 1]
 
-  defstruct traces: %{}, breadth: 0, depth: 0
+  defstruct traces: %{}, rows: 0, cols: 0
 
   @traces ~c"|-F7LJ"
 
   def new(%{} = grid) when map_size(grid) > 2 do
     %__MODULE__{
       traces: grid,
-      breadth: map_size(grid),
-      depth: length(grid[0])
+      rows: map_size(grid),
+      cols: length(grid[0])
     }
   end
 
   def repair(mainboard_bin, mode \\ :simple) when is_mode(mode) and is_binary(mainboard_bin) do
     mainboard_bin
     |> String.split()
-    |> Stream.with_index(fn line, i ->
+    |> Stream.with_index(fn row, i ->
       {i,
-       line
+       row
        |> to_charlist()
        |> Enum.map(fn
          ?. -> @traces
@@ -35,39 +35,39 @@ defmodule Aoc26.Mainboard do
   end
 
   def mainboard_to_string(%__MODULE__{} = mainboard) do
-    Enum.reduce(0..(mainboard.breadth - 1), [], fn i, acc ->
-      line =
+    Enum.reduce(0..(mainboard.rows - 1), [], fn i, acc ->
+      row =
         Enum.map(mainboard.traces[i], fn
           tile when is_repaired(tile) -> tile
           _ -> ?.
         end)
 
-      [line | acc]
+      [row | acc]
     end)
     |> Stream.intersperse(?\n)
     |> Enum.reverse()
     |> to_string()
   end
 
-  def calculate_reprint_cost(%__MODULE__{traces: traces, breadth: breadth} = mainboard) do
-    cost = calculate_reprint_cost(_cost = 0, traces, breadth, _y = 0)
+  def calculate_reprint_cost(%__MODULE__{traces: traces, rows: rows} = mainboard) do
+    cost = calculate_reprint_cost(_cost = 0, traces, rows, _r = 0)
     {cost, mainboard}
   end
 
-  defp calculate_reprint_cost(cost, _traces, breadth, y) when breadth == y, do: cost
+  defp calculate_reprint_cost(cost, _traces, rows, r) when rows == r, do: cost
 
-  defp calculate_reprint_cost(cost, traces, breadth, y) do
+  defp calculate_reprint_cost(cost, traces, rows, r) do
     cost
-    |> add_row_cost(traces[y], {0, y})
-    |> calculate_reprint_cost(traces, breadth, y + 1)
+    |> add_row_cost(traces[r], {r, 0})
+    |> calculate_reprint_cost(traces, rows, r + 1)
   end
 
   defp add_row_cost(cost, [], {_, _}), do: cost
 
-  defp add_row_cost(cost, [tile | rest], {x, y}) do
+  defp add_row_cost(cost, [tile | rest], {r, c}) do
     cost
-    |> add_tile_cost(tile, {x, y})
-    |> add_row_cost(rest, {x + 1, y})
+    |> add_tile_cost(tile, {r, c})
+    |> add_row_cost(rest, {r, c + 1})
   end
 
   defp add_tile_cost(cost, tile, _position) when not is_repaired(tile), do: cost
@@ -82,5 +82,5 @@ defmodule Aoc26.Mainboard do
   defp base_cost(~c"L"), do: 11
   defp base_cost(~c"J"), do: 13
 
-  defp factor({x, y}), do: 1 + 1000 * x + y
+  defp factor({r, c}), do: 1 + 1000 * c + r
 end

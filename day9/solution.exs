@@ -7,7 +7,7 @@ alias Aoc26.Mainboard
 mode =
   case part do
     1 -> :simple
-    2 -> :complex
+    2 -> :complete
   end
 
 execute(fn ->
