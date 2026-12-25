@@ -50,47 +50,53 @@ defmodule Aoc26.Mainboard.Repair.Complete do
     Map.get(repair.grid, key, 0)
   end
 
+  @spec cell_state(yes_mask :: bit_mask(), no_mask :: bit_mask()) :: cell_state()
+  def cell_state(yes_mask, no_mask) do
+    no_mask
+    |> Bitwise.bsl(4)
+    |> Bitwise.bor(yes_mask)
+  end
+
+  @spec yes_mask(cell_state()) :: bit_mask()
+  def yes_mask(cell_state) when is_cell_state(cell_state), do: Bitwise.band(cell_state, 15)
+
+  @spec no_mask(cell_state()) :: bit_mask()
+  def no_mask(cell_state) when is_cell_state(cell_state) do
+    cell_state
+    |> Bitwise.band(@wall_or_obstruction)
+    |> Bitwise.bsr(4)
+  end
+
+  @spec edge_count(bit_mask()) :: 0..4
+  def edge_count(bit_mask) when is_bit_mask(bit_mask), do: Integer.popcount(bit_mask)
+
+  @spec known?(bit_mask() | cell_state()) :: boolean()
+  def known?(15), do: true
+  def known?(bit_mask) when is_bit_mask(bit_mask), do: edge_count(bit_mask) == 2
+  def known?(cell_state) when is_cell_state(cell_state), do: Integer.popcount(cell_state) == 4
+
   @spec dir_set?(bit_mask(), dir()) :: boolean()
   def dir_set?(bit_mask, dir) when is_bit_mask(bit_mask) and is_dir(dir) do
     dir_bit = dir_bit(dir)
     Bitwise.band(bit_mask, dir_bit) == dir_bit
   end
 
-  @spec set_dir(bit_mask(), dir()) :: bit_mask()
+  @spec set_dir(bit_mask(), dir()) :: {:ok, bit_mask()} | {:error, :full}
   def set_dir(bit_mask, dir) when is_bit_mask(bit_mask) and is_dir(dir) do
-    Bitwise.bor(bit_mask, dir_bit(dir))
+    if known?(bit_mask) do
+      {:error, :full}
+    else
+      {:ok, Bitwise.bor(bit_mask, dir_bit(dir))}
+    end
   end
 
-  @spec edge_count(bit_mask()) :: 0..4
-  def edge_count(bit_mask) when bit_mask in 0..15, do: Integer.popcount(bit_mask)
-
-  @spec known?(bit_mask()) :: boolean()
-  def known?(bit_mask), do: edge_count(bit_mask) == 2
-
-  @spec opposite_mask(bit_mask()) :: {:error, :unknown} | {:ok, bit_mask()}
+  @spec opposite_mask(bit_mask()) :: {:ok, bit_mask()} | {:error, :unknown}
   def opposite_mask(bit_mask) do
     if known?(bit_mask) do
       {:ok, Bitwise.bxor(bit_mask, 15)}
     else
       {:error, :unknown}
     end
-  end
-
-  @spec yes_mask(cell_state()) :: bit_mask()
-  def yes_mask(cell_state) when cell_state in 0..255, do: Bitwise.band(cell_state, 15)
-
-  @spec no_mask(cell_state()) :: bit_mask()
-  def no_mask(cell_state) when cell_state in 0..255 do
-    cell_state
-    |> Bitwise.band(@wall_or_obstruction)
-    |> Bitwise.bsr(4)
-  end
-
-  @spec cell_state(yes_mask :: bit_mask(), no_mask :: bit_mask()) :: cell_state()
-  def cell_state(yes_mask, no_mask) do
-    no_mask
-    |> Bitwise.bsl(4)
-    |> Bitwise.bor(yes_mask)
   end
 
   @spec key(cell(), width()) :: key()
